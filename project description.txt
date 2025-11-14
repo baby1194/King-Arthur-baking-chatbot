@@ -1,0 +1,19 @@
+AI Chatbot development for mixes category(food)
+
+Core Objective: You will build a system that:
+1.  Scrapes the entire "Mixes" category from the King Arthur Baking website.
+2.  Builds an AI agent using LangGraph that uses this scraped data as its knowledge base.
+3.  Deploys the service to Huggingface Space with streamlit frontend
+
+### Technology Stack
+
+You are required to use the following core technologies. For data acquisition and storage, you have the freedom to choose appropriate tools.
+
+*   Data Source: https://shop.kingarthurbaking.com/mixes
+*   Scraping Libraries: Your choice of Python libraries for web scraping (e.g., requests & BeautifulSoup4, Scrapy, Playwright).
+*   Database: You can use any type of database you wanna use.
+*   LLM & Embeddings API: OpenAI.
+    *   LLM: gpt-4o
+    *   Embedding Model: text-embedding-3-small
+*   Core AI Frameworks: LangChain & LangGraph. (Agent should have adavnced knowledge retrieval and reasoning feature. Agent Graph should be plotted in frontend)
+*   Deployment Platform: Hugging Face Spaces (Recommended for its simplicity and free tier). Use Streamlit Frontend

@@ -1,0 +1,40 @@
+# Core AI Frameworks
+langchain
+langchain-openai
+langgraph
+
+# Frontend
+streamlit
+plotly
+
+# Web Scraping
+beautifulsoup4
+requests
+playwright
+lxml
+
+# Database & Vector Store
+chromadb
+pypdf
+
+# Data Processing
+pandas
+numpy
+
+# Environment & Configuration
+python-dotenv
+pydantic
+pydantic-settings
+
+# Utilities
+aiohttp
+httpx
+tqdm
+
+# Logging & Monitoring
+loguru
+
+# Testing (optional)
+pytest
+pytest-asyncio
+
