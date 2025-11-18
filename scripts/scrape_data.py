@@ -29,11 +29,6 @@ def main():
         help='Output filename (default: auto-generated)'
     )
     parser.add_argument(
-        '--no-playwright',
-        action='store_true',
-        help='Use requests instead of Playwright'
-    )
-    parser.add_argument(
         '--delay',
         type=float,
         default=None,
@@ -44,12 +39,10 @@ def main():
     
     logger.info("Starting scraper...")
     logger.info(f"Target URL: {settings.SCRAPING_BASE_URL}")
-    logger.info(f"Use Playwright: {not args.no_playwright}")
     
     try:
         # Initialize scraper
         with KingArthurScraper(
-            use_playwright=not args.no_playwright,
             delay=args.delay
         ) as scraper:
             # Scrape products

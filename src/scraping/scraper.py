@@ -3,13 +3,12 @@ Web scraper for King Arthur Baking website
 """
 
 import json
+import re
 import time
 from datetime import datetime
-from pathlib import Path
-from typing import List, Dict, Optional
-from urllib.parse import urljoin, urlparse, parse_qs
+from typing import List, Dict, Optional, Any
+from urllib.parse import urljoin
 
-import requests
 from bs4 import BeautifulSoup
 from loguru import logger
 from playwright.sync_api import sync_playwright, Browser, Page, TimeoutError as PlaywrightTimeoutError
@@ -27,7 +26,6 @@ class KingArthurScraper:
         base_url: Optional[str] = None,
         delay: Optional[float] = None,
         timeout: Optional[int] = None,
-        use_playwright: bool = True,
     ):
         """
         Initialize the scraper
@@ -36,63 +34,36 @@ class KingArthurScraper:
             base_url: Base URL for scraping (defaults to settings)
             delay: Delay between requests in seconds (defaults to settings)
             timeout: Request timeout in seconds (defaults to settings)
-            use_playwright: Use Playwright for JavaScript rendering (default: True)
         """
         self.base_url = base_url or settings.SCRAPING_BASE_URL
         self.delay = delay or settings.SCRAPING_DELAY
         self.timeout = timeout or settings.SCRAPING_TIMEOUT
-        self.use_playwright = use_playwright
-        self.session = requests.Session()
-        self.session.headers.update({
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-        })
         self.browser: Optional[Browser] = None
         self.page: Optional[Page] = None
+        self.playwright = None
         
     def __enter__(self):
         """Context manager entry"""
-        if self.use_playwright:
-            self.playwright = sync_playwright().start()
-            self.browser = self.playwright.chromium.launch(headless=True)
-            self.page = self.browser.new_page()
-            self.page.set_default_timeout(self.timeout * 1000)
+        self.playwright = sync_playwright().start()
+        self.browser = self.playwright.chromium.launch(headless=True)
+        self.page = self.browser.new_page()
+        self.page.set_default_timeout(self.timeout * 1000)
+        # Set user agent
+        self.page.set_extra_http_headers({
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+        })
         return self
     
     def __exit__(self, exc_type, exc_val, exc_tb):
         """Context manager exit"""
         if self.browser:
             self.browser.close()
-        if self.use_playwright and hasattr(self, 'playwright'):
+        if self.playwright:
             self.playwright.stop()
-        self.session.close()
-    
-    def _make_request(self, url: str, retries: int = 3) -> Optional[requests.Response]:
-        """
-        Make HTTP request with retry logic
-        
-        Args:
-            url: URL to request
-            retries: Number of retries
-            
-        Returns:
-            Response object or None if failed
-        """
-        for attempt in range(retries):
-            try:
-                response = self.session.get(url, timeout=self.timeout)
-                response.raise_for_status()
-                return response
-            except requests.RequestException as e:
-                logger.warning(f"Request failed (attempt {attempt + 1}/{retries}): {e}")
-                if attempt < retries - 1:
-                    time.sleep(self.delay * (attempt + 1))
-                else:
-                    logger.error(f"Failed to fetch {url} after {retries} attempts")
-                    return None
     
     def _get_page_content(self, url: str) -> Optional[str]:
         """
-        Get page content using Playwright or requests
+        Get page content using Playwright
         
         Args:
             url: URL to fetch
@@ -100,108 +71,22 @@ class KingArthurScraper:
         Returns:
             HTML content or None if failed
         """
-        if self.use_playwright and self.page:
-            try:
-                self.page.goto(url, wait_until='networkidle')
-                time.sleep(self.delay)  # Wait for any dynamic content
-                return self.page.content()
-            except PlaywrightTimeoutError as e:
-                logger.error(f"Playwright timeout for {url}: {e}")
-                return None
-            except Exception as e:
-                logger.error(f"Playwright error for {url}: {e}")
-                return None
-        else:
-            response = self._make_request(url)
-            return response.text if response else None
+        if not self.page:
+            logger.error("Playwright page not initialized")
+            return None
+            
+        try:
+            self.page.goto(url, wait_until='networkidle', timeout=self.timeout * 1000)
+            time.sleep(self.delay)  # Wait for any dynamic content
+            return self.page.content()
+        except PlaywrightTimeoutError as e:
+            logger.error(f"Playwright timeout for {url}: {e}")
+            return None
+        except Exception as e:
+            logger.error(f"Playwright error for {url}: {e}")
+            return None
     
-    def _extract_category_id(self, url: str) -> Optional[str]:
-        """
-        Derive the Demandware category id (cgid) from a URL.
-        
-        Args:
-            url: URL to inspect
-            
-        Returns:
-            Category id string or None
-        """
-        parsed = urlparse(url)
-        query_params = parse_qs(parsed.query)
-        if 'cgid' in query_params:
-            return query_params['cgid'][0]
-        
-        path_parts = [part for part in parsed.path.split('/') if part]
-        if path_parts:
-            return path_parts[-1]
-        return None
-    
-    def _fetch_ajax_product_fragments(self, page_size: int = 48) -> List[str]:
-        """
-        Fetch all product listing fragments via the Demandware AJAX endpoint.
-        
-        Args:
-            page_size: Number of products per AJAX batch
-            
-        Returns:
-            List of HTML fragments containing product tiles
-        """
-        cgid = self._extract_category_id(self.base_url)
-        if not cgid:
-            logger.warning("Unable to determine category id (cgid); falling back to static HTML")
-            return []
-        
-        endpoint = urljoin(self.base_url, '/on/demandware.store/Sites-KAB-Site/en_US/Search-ShowAjax')
-        fragments = []
-        start = 0
-        headers = self.session.headers.copy()
-        headers.setdefault('X-Requested-With', 'XMLHttpRequest')
-        
-        while True:
-            params = {'cgid': cgid, 'start': start, 'sz': page_size}
-            try:
-                response = self.session.get(endpoint, params=params, headers=headers, timeout=self.timeout)
-                response.raise_for_status()
-            except requests.RequestException as exc:
-                logger.warning(f"AJAX request failed for start={start}: {exc}")
-                break
-            
-            fragment = ''
-            has_more = False
-            try:
-                data = response.json()
-                product_grid = data.get('productGrid') or data.get('grid') or {}
-                if isinstance(product_grid, dict):
-                    fragment = (
-                        product_grid.get('items') or
-                        product_grid.get('itemsHtml') or
-                        product_grid.get('html') or
-                        product_grid.get('content') or
-                        ''
-                    )
-                    has_more = bool(product_grid.get('hasMore') or product_grid.get('showMore'))
-                else:
-                    fragment = data.get('content') if isinstance(data, dict) else ''
-            except ValueError:
-                fragment = response.text
-                has_more = '"hasMore":true' in fragment or '"showMore":true' in fragment
-            
-            fragment = (fragment or '').strip()
-            if not fragment:
-                logger.info("No further AJAX fragments returned; stopping pagination")
-                break
-            
-            fragments.append(fragment)
-            logger.info(f"Fetched AJAX fragment starting at {start} (total fragments: {len(fragments)})")
-            
-            if not has_more:
-                break
-            
-            start += page_size
-            time.sleep(self.delay)
-        
-        return fragments
-    
-    def _parse_product_listing(self, html: str) -> List[Dict[str, str]]:
+    def _parse_product_listing(self, html: str) -> List[str]:
         """
         Parse product listing page to extract product URLs
         
@@ -209,10 +94,10 @@ class KingArthurScraper:
             html: HTML content of the listing page
             
         Returns:
-            List of product URLs and basic info
+            List of product URLs
         """
         soup = BeautifulSoup(html, 'lxml')
-        products = []
+        product_urls = []
         
         # Try multiple selectors for product links
         # Common patterns for e-commerce sites
@@ -225,41 +110,34 @@ class KingArthurScraper:
             '[data-product-id] a',
         ]
         
-        product_links = set()
+        seen_urls = set()
         for selector in selectors:
             links = soup.select(selector)
             for link in links:
                 href = link.get('href', '')
                 if href and ('product' in href.lower() or '/p/' in href):
                     full_url = urljoin(self.base_url, href)
-                    if full_url not in product_links:
-                        product_links.add(full_url)
-                        products.append({
-                            'url': full_url,
-                            'title': link.get_text(strip=True) or link.get('title', ''),
-                        })
+                    if full_url not in seen_urls:
+                        seen_urls.add(full_url)
+                        product_urls.append(full_url)
         
         # If no products found with specific selectors, try to find all links
-        if not products:
+        if not product_urls:
             logger.warning("No products found with standard selectors, trying generic approach")
             all_links = soup.find_all('a', href=True)
             for link in all_links:
                 href = link.get('href', '')
-                text = link.get_text(strip=True)
                 # Look for product-like URLs
                 if any(keyword in href.lower() for keyword in ['product', '/p/', '/item/']):
                     full_url = urljoin(self.base_url, href)
-                    if full_url not in product_links:
-                        product_links.add(full_url)
-                        products.append({
-                            'url': full_url,
-                            'title': text,
-                        })
+                    if full_url not in seen_urls:
+                        seen_urls.add(full_url)
+                        product_urls.append(full_url)
         
-        logger.info(f"Found {len(products)} products on listing page")
-        return products
+        logger.info(f"Found {len(product_urls)} products on listing page")
+        return product_urls
     
-    def _extract_product_details(self, html: str, url: str) -> Dict[str, any]:
+    def _extract_product_details(self, html: str, url: str) -> Dict[str, Any]:
         """
         Extract product details from product page
         
@@ -334,7 +212,6 @@ class KingArthurScraper:
             if price_elem:
                 price_text = price_elem.get_text(strip=True)
                 # Extract numeric price
-                import re
                 price_match = re.search(r'[\d,]+\.?\d*', price_text.replace(',', ''))
                 if price_match:
                     product['price'] = price_match.group()
@@ -479,7 +356,7 @@ class KingArthurScraper:
         
         return pagination_urls
     
-    def scrape_all_products(self, max_pages: Optional[int] = None) -> List[Dict[str, any]]:
+    def scrape_all_products(self, max_pages: Optional[int] = None) -> List[Dict[str, Any]]:
         """
         Scrape all products from the Mixes category
         
@@ -502,40 +379,30 @@ class KingArthurScraper:
         
         listing_pages: List[str] = []
         
-        if self.use_playwright:
-            # Use standard pagination traversal when JS rendering is available
-            pagination_urls = self._find_pagination(first_page_html)
-            logger.info(f"Found {len(pagination_urls)} pages to scrape")
-            
-            if max_pages:
-                pagination_urls = pagination_urls[:max_pages]
-            
-            for idx, page_url in enumerate(tqdm(pagination_urls, desc="Scraping pages")):
-                if idx == 0:
-                    listing_pages.append(first_page_html)
-                    continue
-                logger.info(f"Scraping page: {page_url}")
-                page_html = self._get_page_content(page_url)
-                if page_html:
-                    listing_pages.append(page_html)
-                else:
-                    logger.warning(f"Failed to fetch page: {page_url}")
-                time.sleep(self.delay)
-        else:
-            # Use AJAX fragments to capture lazy-loaded products
-            listing_pages.append(first_page_html)
-            ajax_fragments = self._fetch_ajax_product_fragments()
-            if max_pages:
-                ajax_fragments = ajax_fragments[:max_pages]
-            listing_pages.extend(ajax_fragments)
-            logger.info(f"Collected {len(listing_pages)} listing segments (including AJAX fragments)")
+        # Use standard pagination traversal with Playwright
+        pagination_urls = self._find_pagination(first_page_html)
+        logger.info(f"Found {len(pagination_urls)} pages to scrape")
+        
+        if max_pages:
+            pagination_urls = pagination_urls[:max_pages]
+        
+        for idx, page_url in enumerate(tqdm(pagination_urls, desc="Scraping pages")):
+            if idx == 0:
+                listing_pages.append(first_page_html)
+                continue
+            logger.info(f"Scraping page: {page_url}")
+            page_html = self._get_page_content(page_url)
+            if page_html:
+                listing_pages.append(page_html)
+            else:
+                logger.warning(f"Failed to fetch page: {page_url}")
+            time.sleep(self.delay)
         
         # Extract product URLs from each listing page/fragment
         for listing_html in listing_pages:
-            products_on_page = self._parse_product_listing(listing_html)
+            product_urls_on_page = self._parse_product_listing(listing_html)
             
-            for product_info in products_on_page:
-                product_url = product_info['url']
+            for product_url in product_urls_on_page:
                 if product_url not in product_urls:
                     product_urls.add(product_url)
                     
@@ -555,7 +422,7 @@ class KingArthurScraper:
         logger.info(f"Scraped {len(all_products)} products total")
         return all_products
     
-    def validate_product(self, product: Dict[str, any]) -> bool:
+    def validate_product(self, product: Dict[str, Any]) -> bool:
         """
         Validate product data
         
@@ -570,7 +437,7 @@ class KingArthurScraper:
             logger.warning(f"Product validation failed: {', '.join(errors)}")
         return is_valid
     
-    def save_products(self, products: List[Dict[str, any]], filename: Optional[str] = None):
+    def save_products(self, products: List[Dict[str, Any]], filename: Optional[str] = None):
         """
         Save scraped products to JSON file
         
