@@ -35,7 +35,7 @@ class Settings(BaseSettings):
         env="SCRAPING_BASE_URL"
     )
     SCRAPING_DELAY: float = Field(default=1.0, env="SCRAPING_DELAY")
-    SCRAPING_TIMEOUT: int = Field(default=30, env="SCRAPING_TIMEOUT")
+    SCRAPING_TIMEOUT: int = Field(default=100, env="SCRAPING_TIMEOUT")
     
     # Data Paths
     DATA_RAW_PATH: Path = Field(

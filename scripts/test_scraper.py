@@ -20,7 +20,7 @@ def analyze_website_structure():
     logger.info(f"Target URL: {settings.SCRAPING_BASE_URL}")
     
     try:
-        with KingArthurScraper(use_playwright=False) as scraper:
+        with KingArthurScraper() as scraper:
             # Get first page
             html = scraper._get_page_content(scraper.base_url)
             
@@ -87,8 +87,8 @@ def analyze_website_structure():
                 
                 if products:
                     logger.info("Sample products:")
-                    for product in products[:3]:
-                        logger.info(f"  - {product.get('title', 'N/A')}: {product.get('url', 'N/A')}")
+                    for product_url in products[:3]:
+                        logger.info(f"  - {product_url}")
                 
                 # Test pagination detection
                 logger.info("\nTesting pagination detection...")
@@ -107,14 +107,14 @@ def test_single_product_scraping():
     test_url = settings.SCRAPING_BASE_URL
     
     try:
-        with KingArthurScraper(use_playwright=False) as scraper:
+        with KingArthurScraper() as scraper:
             # First get listing page to find a product URL
             html = scraper._get_page_content(test_url)
             if html:
                 products = scraper._parse_product_listing(html)
                 if products:
                     # Test scraping first product
-                    product_url = products[0]['url']
+                    product_url = products[0]
                     logger.info(f"Testing product: {product_url}")
                     
                     product_html = scraper._get_page_content(product_url)
