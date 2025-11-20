@@ -47,9 +47,14 @@ def main():
         ) as scraper:
             # Scrape products
             products = scraper.scrape_all_products(max_pages=args.max_pages)
+            # print("products: ", products)
             
             if products:
-                # Save scraped data
+                # Extract product details from HTML files
+                logger.info("Extracting product details from HTML files...")
+                products = scraper.extract_all_product_details(products)
+                
+                # Save scraped data with extracted details
                 output_path = scraper.save_products(products, filename=args.output)
                 logger.info(f"✅ Successfully scraped {len(products)} products")
                 logger.info(f"✅ Data saved to: {output_path}")
