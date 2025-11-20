@@ -1,7 +1,3 @@
-"""
-Configuration settings using Pydantic
-"""
-
 import os
 from pathlib import Path
 from pydantic_settings import BaseSettings
@@ -9,7 +5,6 @@ from pydantic import Field
 
 
 class Settings(BaseSettings):
-    """Application settings"""
     
     # OpenAI Configuration
     OPENAI_API_KEY: str = Field(default="", env="OPENAI_API_KEY")
@@ -63,18 +58,14 @@ class Settings(BaseSettings):
         case_sensitive = True
 
 
-# Create settings instance (will fail if required fields are missing)
-# For initial setup, we'll create it lazily or with defaults
+
 try:
     settings = Settings()
 except Exception as e:
-    # If settings fail to load, create with defaults
-    # This allows the project to be set up before .env is configured
     import os
     os.environ.setdefault("OPENAI_API_KEY", "")
     settings = Settings()
 
-# Ensure data directories exist
 settings.DATA_RAW_PATH.mkdir(parents=True, exist_ok=True)
 settings.DATA_PROCESSED_PATH.mkdir(parents=True, exist_ok=True)
 Path(settings.DATABASE_PATH).parent.mkdir(parents=True, exist_ok=True)

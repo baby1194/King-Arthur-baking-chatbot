@@ -1,7 +1,3 @@
-"""
-Database models and schema definitions
-"""
-
 import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -10,54 +6,39 @@ from loguru import logger
 
 
 class DatabaseManager:
-    """Manages SQLite database operations for products"""
-    
     def __init__(self, db_path: str):
-        """
-        Initialize database manager
-        
-        Args:
-            db_path: Path to SQLite database file
-        """
         self.db_path = db_path
         self.conn: Optional[sqlite3.Connection] = None
         self._ensure_db_directory()
     
     def _ensure_db_directory(self):
-        """Ensure database directory exists"""
         Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
     
     def connect(self):
-        """Connect to database"""
         if self.conn is None:
             self.conn = sqlite3.connect(self.db_path)
-            self.conn.row_factory = sqlite3.Row  # Enable column access by name
+            self.conn.row_factory = sqlite3.Row
             logger.info(f"Connected to database: {self.db_path}")
     
     def disconnect(self):
-        """Disconnect from database"""
         if self.conn:
             self.conn.close()
             self.conn = None
             logger.info("Disconnected from database")
     
     def __enter__(self):
-        """Context manager entry"""
         self.connect()
         return self
     
     def __exit__(self, exc_type, exc_val, exc_tb):
-        """Context manager exit"""
         self.disconnect()
     
     def create_tables(self):
-        """Create database tables"""
         if self.conn is None:
             self.connect()
         
         cursor = self.conn.cursor()
         
-        # Products table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS products (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -75,7 +56,6 @@ class DatabaseManager:
             )
         """)
         
-        # Create indexes for better query performance
         cursor.execute("""
             CREATE INDEX IF NOT EXISTS idx_products_sku ON products(sku)
         """)
@@ -88,23 +68,11 @@ class DatabaseManager:
         logger.info("Database tables created successfully")
     
     def insert_product(self, product: Dict[str, Any], scraped_at: Optional[str] = None) -> int:
-        """
-        Insert a product into the database
-        
-        Args:
-            product: Product dictionary with fields: name, sku, price, link, 
-                    description_title, description_content, ingredients, html_file_path
-            scraped_at: Timestamp when product was scraped
-            
-        Returns:
-            Product ID
-        """
         if self.conn is None:
             self.connect()
         
         cursor = self.conn.cursor()
         
-        # Use ON CONFLICT to update existing products (based on SKU)
         cursor.execute("""
             INSERT INTO products (
                 name, sku, price, link, description_title, 
@@ -137,7 +105,6 @@ class DatabaseManager:
         self.conn.commit()
         product_id = cursor.lastrowid
         
-        # If product already existed, get its ID
         if product_id == 0:
             cursor.execute("SELECT id FROM products WHERE sku = ?", (product.get('sku'),))
             row = cursor.fetchone()
@@ -147,13 +114,6 @@ class DatabaseManager:
         return product_id
     
     def insert_products_batch(self, products: List[Dict[str, Any]], scraped_at: Optional[str] = None):
-        """
-        Insert multiple products in a batch
-        
-        Args:
-            products: List of product dictionaries
-            scraped_at: Timestamp when products were scraped
-        """
         if self.conn is None:
             self.connect()
         
@@ -194,7 +154,6 @@ class DatabaseManager:
         logger.info(f"Inserted/updated {len(products)} products")
     
     def get_product_by_sku(self, sku: str) -> Optional[Dict[str, Any]]:
-        """Get product by SKU"""
         if self.conn is None:
             self.connect()
         
@@ -207,7 +166,6 @@ class DatabaseManager:
         return None
     
     def get_all_products(self) -> List[Dict[str, Any]]:
-        """Get all products"""
         if self.conn is None:
             self.connect()
         
@@ -218,7 +176,6 @@ class DatabaseManager:
         return [dict(row) for row in rows]
     
     def get_product_count(self) -> int:
-        """Get total number of products"""
         if self.conn is None:
             self.connect()
         
@@ -228,16 +185,6 @@ class DatabaseManager:
         return count
     
     def search_products(self, query: str, limit: int = 10) -> List[Dict[str, Any]]:
-        """
-        Search products by name or description
-        
-        Args:
-            query: Search query
-            limit: Maximum number of results
-            
-        Returns:
-            List of matching products
-        """
         if self.conn is None:
             self.connect()
         
@@ -257,7 +204,6 @@ class DatabaseManager:
         return [dict(row) for row in rows]
     
     def drop_tables(self):
-        """Drop all tables (use with caution!)"""
         if self.conn is None:
             self.connect()
         

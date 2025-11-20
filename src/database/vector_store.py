@@ -1,7 +1,3 @@
-"""
-Vector database manager using ChromaDB for embeddings
-"""
-
 import chromadb
 from chromadb.config import Settings
 from pathlib import Path
@@ -10,27 +6,17 @@ from loguru import logger
 
 
 class VectorStoreManager:
-    """Manages ChromaDB vector store for product embeddings"""
     
     def __init__(self, persist_directory: str, collection_name: str = "products"):
-        """
-        Initialize vector store manager
-        
-        Args:
-            persist_directory: Directory to persist ChromaDB data
-            collection_name: Name of the collection to store embeddings
-        """
         self.persist_directory = Path(persist_directory)
         self.persist_directory.mkdir(parents=True, exist_ok=True)
         self.collection_name = collection_name
         
-        # Initialize ChromaDB client
         self.client = chromadb.PersistentClient(
             path=str(self.persist_directory),
             settings=Settings(anonymized_telemetry=False)
         )
         
-        # Get or create collection
         self.collection = self.client.get_or_create_collection(
             name=collection_name,
             metadata={"description": "Product embeddings for King Arthur Baking mixes"}
@@ -46,15 +32,6 @@ class VectorStoreManager:
         metadatas: List[Dict[str, Any]],
         documents: Optional[List[str]] = None
     ):
-        """
-        Add embeddings to the vector store
-        
-        Args:
-            ids: List of unique IDs for each embedding
-            embeddings: List of embedding vectors
-            metadatas: List of metadata dictionaries for each embedding
-            documents: Optional list of document texts
-        """
         try:
             self.collection.add(
                 ids=ids,
@@ -145,13 +122,6 @@ class VectorStoreManager:
             raise
     
     def delete(self, ids: Optional[List[str]] = None, where: Optional[Dict[str, Any]] = None):
-        """
-        Delete embeddings from the vector store
-        
-        Args:
-            ids: Optional list of IDs to delete
-            where: Optional metadata filter for deletion
-        """
         try:
             self.collection.delete(ids=ids, where=where)
             logger.info(f"Deleted embeddings from vector store")
@@ -160,11 +130,9 @@ class VectorStoreManager:
             raise
     
     def get_count(self) -> int:
-        """Get total number of embeddings in the collection"""
         return self.collection.count()
     
     def reset_collection(self):
-        """Reset the collection (delete all data)"""
         try:
             self.client.delete_collection(name=self.collection_name)
             self.collection = self.client.get_or_create_collection(
