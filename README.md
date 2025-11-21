@@ -1,196 +1,94 @@
-# AI Chatbot for King Arthur Baking Mixes
+---
+title: King Arthur Baking Chatbot
+emoji: 🍰
+colorFrom: pink
+colorTo: purple
+sdk: streamlit
+sdk_version: 1.28.0
+app_file: app.py
+pinned: false
+license: mit
+---
 
-An intelligent AI chatbot that scrapes product data from King Arthur Baking's "Mixes" category and provides an interactive interface using LangGraph with advanced knowledge retrieval and reasoning capabilities.
+# 🍰 King Arthur Baking Product Chatbot
 
-## 🎯 Project Overview
+An intelligent AI chatbot that helps you discover and learn about King Arthur Baking's product catalog. Built with LangGraph, RAG, and GPT-4o.
 
-This project implements a complete AI chatbot system that:
+## 🎯 What it does
 
-1. **Scrapes** the entire "Mixes" category from the King Arthur Baking website
-2. **Builds** an AI agent using LangGraph that uses scraped data as its knowledge base
-3. **Deploys** the service to Hugging Face Spaces with Streamlit frontend
+This chatbot can:
+
+- **Find products** by name, category, or description
+- **Compare products** side-by-side
+- **Recommend products** based on your needs
+- **Answer questions** about ingredients, prices, and features
+- **Show reasoning** behind its recommendations
 
 ## 🚀 Features
 
-- **Web Scraping**: Automated scraping of product data from King Arthur Baking
-- **Vector Database**: Efficient storage and retrieval of product embeddings
 - **Advanced AI Agent**: LangGraph-based agent with multi-step reasoning
-- **Interactive Chat Interface**: Streamlit-based user-friendly interface
-- **Agent Graph Visualization**: Real-time visualization of agent reasoning process
-- **Knowledge Retrieval**: Advanced RAG (Retrieval Augmented Generation) capabilities
+- **Semantic Search**: RAG (Retrieval Augmented Generation) for intelligent product retrieval
+- **Interactive Chat**: User-friendly Streamlit interface
+- **Product Sources**: See which products the agent used in its response
+- **Graph Visualization**: View the agent's decision-making process
 
-## 📋 Technology Stack
+## 🛠️ Technology Stack
 
 - **LLM**: OpenAI GPT-4o
 - **Embeddings**: OpenAI text-embedding-3-small
 - **AI Framework**: LangChain & LangGraph
 - **Frontend**: Streamlit
 - **Vector Store**: ChromaDB
-- **Scraping**: Playwright & BeautifulSoup4
-- **Database**: SQLite (for metadata)
-- **Deployment**: Hugging Face Spaces
+- **Database**: SQLite
 
-## 🔧 Setup Instructions
+## 📖 How to Use
 
-### Prerequisites
+1. **Ask a question** in the chat box
+2. **Get intelligent answers** with product recommendations
+3. **View sources** to see which products were referenced
+4. **Explore the agent graph** in the sidebar to understand the reasoning process
 
-- Python 3.10 or higher
-- OpenAI API key
-- Git
+### Example Questions
 
-### Installation
+- "What chocolate cake mixes do you have?"
+- "Compare the chocolate cake mixes"
+- "Recommend a gluten-free product for making cookies"
+- "What's the difference between the bagel mix and pretzel mix?"
+- "Which gingerbread mix is best for a beginner?"
 
-1. **Clone the repository**
+## ⚙️ Setup
 
-   ```bash
-   git clone <repository-url>
-   cd test
-   ```
+### For Local Development
 
-2. **Create a virtual environment**
+1. Clone the repository
+2. Install dependencies: `pip install -r requirements.txt`
+3. Set up environment variables (see `.env.example`)
+4. Run: `streamlit run app.py`
 
-   ```bash
-   python -m venv venv
-   # On Windows
-   venv\Scripts\activate
-   # On macOS/Linux
-   source venv/bin/activate
-   ```
+### For Hugging Face Spaces
 
-3. **Install dependencies**
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Install Playwright browsers** (if using Playwright)
-
-   ```bash
-   playwright install
-   ```
-
-5. **Set up environment variables**
-
-   ```bash
-   cp .env.example .env
-   # Edit .env and add your OPENAI_API_KEY
-   ```
-
-6. **Configure environment variables**
-   - Open `.env` file
-   - Add your `OPENAI_API_KEY`
-   - Adjust other settings as needed
-
-## 📁 Project Structure
-
-```
-test/
-├── config/              # Configuration files
-│   ├── __init__.py
-│   └── settings.py
-├── data/                # Data storage
-│   ├── raw/            # Raw scraped data
-│   ├── processed/      # Processed data
-│   └── database/       # Database files
-├── src/                 # Source code
-│   ├── scraping/       # Web scraping module
-│   ├── database/       # Database module
-│   ├── agent/          # AI agent module
-│   └── frontend/       # Streamlit frontend
-├── scripts/             # Utility scripts
-│   ├── scrape_data.py
-│   ├── process_data.py
-│   └── setup_database.py
-├── tests/               # Test suite
-├── .env.example        # Environment variables template
-├── .gitignore          # Git ignore rules
-├── requirements.txt    # Python dependencies
-└── README.md           # This file
-```
-
-## 🚀 Usage
-
-### Step 1: Scrape Data
-
-```bash
-python scripts/scrape_data.py
-```
-
-### Step 2: Process Data and Generate Embeddings
-
-```bash
-python scripts/process_data.py
-```
-
-### Step 3: Run Streamlit App
-
-```bash
-streamlit run src/frontend/app.py
-```
+1. Fork this repository
+2. Create a new Space on Hugging Face
+3. Add your `OPENAI_API_KEY` as a secret in Space settings
+4. The app will deploy automatically
 
 ## 🔐 Environment Variables
 
-Create a `.env` file based on `.env.example`:
+Required:
 
-```env
-OPENAI_API_KEY=your_openai_api_key_here
-OPENAI_MODEL=gpt-4o
-OPENAI_EMBEDDING_MODEL=text-embedding-3-small
-DATABASE_PATH=data/database/products.db
-VECTOR_DB_PATH=data/database/vector_db
-```
+- `OPENAI_API_KEY`: Your OpenAI API key
 
-## 📝 Development
+Optional:
 
-### Running Tests
+- `OPENAI_MODEL`: Model to use (default: gpt-4o)
+- `OPENAI_EMBEDDING_MODEL`: Embedding model (default: text-embedding-3-small)
 
-```bash
-pytest tests/
-```
+## 📝 License
 
-### Code Formatting
-
-```bash
-# Install formatting tools
-pip install black isort
-
-# Format code
-black src/
-isort src/
-```
-
-## 🚀 Deployment
-
-### Deploy to Hugging Face Spaces
-
-1. Create a Hugging Face Space
-2. Push your code to the Space
-3. Set environment variables in Space settings
-4. Deploy and test
-
-## 📚 Documentation
-
-- [Implementation Plan](IMPLEMENTATION_PLAN.md)
-- [Step-by-Step Guide](STEP_BY_STEP_GUIDE.md)
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Submit a pull request
-
-## 📄 License
-
-This project is licensed under the MIT License.
+MIT License
 
 ## 🙏 Acknowledgments
 
-- King Arthur Baking for providing the product data
-- OpenAI for LLM and embeddings API
-- LangChain and LangGraph teams for the amazing frameworks
-- Hugging Face for the deployment platform
-
-## 📧 Contact
-
-For questions or issues, please open an issue on GitHub.
+- King Arthur Baking Company for the product data
+- LangChain and LangGraph teams
+- OpenAI for the LLM and embeddings
