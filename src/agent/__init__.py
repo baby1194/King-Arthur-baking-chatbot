@@ -2,8 +2,9 @@
 AI Agent module using LangChain and LangGraph
 """
 
-# TODO: Uncomment when agent is implemented in Step 6
-# from .agent import ChatAgent
+from .rag import RAGSystem
+from .agent import ProductAgent, AgentState
+from .prompts import SYSTEM_PROMPT, USER_PROMPT_TEMPLATE
 
-# __all__ = ["ChatAgent"]
+__all__ = ["RAGSystem", "ProductAgent", "AgentState", "SYSTEM_PROMPT", "USER_PROMPT_TEMPLATE"]
 
